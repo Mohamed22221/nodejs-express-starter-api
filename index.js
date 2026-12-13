@@ -1,10 +1,22 @@
+require("dotenv").config();
 const express = require("express");
+const mongoose = require("mongoose");
+
 const coursesRouter = require("./routes/courses.route");
 const httpStatusText = require("./utils/httpStatusText");
 const errorHandler = require("./middlewares/errorHandler");
 
+const url = process.env.MONGO_URL;
+
+mongoose
+  .connect(url)
+  .then(() => {
+    console.log("Connected successfully to server");
+  })
+  .catch((error) => console.log(error));
+
 const app = express();
-const port = 5000;
+const port = process.env.PORT || 5000;
 
 app.use(express.json());
 app.use("/api/courses", coursesRouter);
