@@ -1,15 +1,9 @@
 class AppError extends Error {
-  constructor() {
-    super();
-  }
-
-  create(message, statusCode, statusText, data = null) {
-    this.message = message;
+  constructor(message, statusCode, data = null) {
+    super(message);
     this.statusCode = statusCode;
-    this.statusText = statusText;
     this.data = data;
-    return this;
   }
 }
 
-module.exports = new AppError();
+module.exports = AppError;

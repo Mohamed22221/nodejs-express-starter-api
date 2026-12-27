@@ -6,11 +6,11 @@ My first practical project for learning the fundamentals of building a **RESTful
 
 ## Tech Stack
 
-- **Node.js**
+- **Node.js** (with built-in `--env-file` support for environment variables)
 - **Express.js**
 - **MongoDB & Mongoose** (database & ODM)
 - **express-validator** (request body validation)
-- **dotenv** (environment variables management)
+- **cors** (Cross-Origin Resource Sharing)
 - **nodemon** (auto-restarting the server during development)
 
 ---
@@ -27,6 +27,7 @@ start/
 │   └── courses.route.js        # Route definitions wired to controllers and validation
 ├── middlewares/
 │   ├── validationSchema.js     # Validation rules using express-validator
+│   ├── validateObjectId.js     # Higher-order middleware to validate MongoDB ObjectId params
 │   └── errorHandler.js         # Global error-handling middleware
 ├── utils/
 │   ├── appError.js             # Custom error class for consistent error creation
@@ -50,10 +51,12 @@ start/
 2. **MongoDB & Mongoose Integration:**
    - Connecting to MongoDB Atlas using `mongoose.connect()`.
    - Defining data schemas and models with Mongoose (`Course`).
-   - Migrating CRUD operations from in-memory mock data to a real database (`find`, `findById`, `save`, `findByIdAndUpdate`, `deleteOne`).
+   - Migrating CRUD operations from in-memory mock data to a real database (`find`, `findById`, `save`, `findByIdAndUpdate`, `findByIdAndDelete`).
+   - Implementing pagination (`page`, `limit`, `skip`, `countDocuments`) and field projection (`{ __v: false }`).
 
-3. **Environment Variables & Security:**
-   - Securing sensitive credentials (like `MONGO_URL`) using `dotenv` and `.env`.
+3. **Environment Variables, CORS & Security:**
+   - Securing sensitive credentials (like `MONGO_URL`) using `.env` loaded via Node's built-in `--env-file=.env` flag.
+   - Enabling Cross-Origin Resource Sharing using the `cors` middleware.
    - Ignoring `.env` and `node_modules/` in `.gitignore` and providing a `.env.example` template.
 
 4. **Separation of Concerns:**
@@ -61,10 +64,11 @@ start/
 
 5. **Request Validation:**
    - Using `express-validator` (`body` and `validationResult`) to validate required fields (`title`, `price`) before processing requests.
+   - Using a reusable `validateObjectId` higher-order middleware on `/:id` routes to avoid repeating ObjectId checks across controllers.
 
 6. **Unified Response & Error Handling (JSend Pattern):**
    - Built `sendResponse` to standardize all success responses.
-   - Built `AppError` and a global `errorHandler` middleware to centralize and standardize all error responses.
+   - Built an `AppError` class and a global `errorHandler` middleware that also handles Mongoose `ValidationError`, `CastError`, and invalid JSON payloads.
    - Added a catch-all 404 handler for unknown routes.
 
 7. **HTTP Status Codes:**
@@ -80,7 +84,7 @@ start/
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `GET` | `/api/courses` | Get all courses |
+| `GET` | `/api/courses` | Get all courses (supports `?page=1&limit=10`, max `limit` is `20`) |
 | `GET` | `/api/courses/:id` | Get a single course by ID |
 | `POST` | `/api/courses` | Add a new course (`title`, `price`) |
 | `PATCH` | `/api/courses/:id` | Update an existing course |
@@ -88,14 +92,38 @@ start/
 
 ---
 
-## Unified Response Format
+## API Response Format
 
-**Success Response:**
+The API uses the [JSend response format](https://github.com/omniti-labs/jsend#example-response-types) alongside HTTP status codes.
+
+### Paginated list (`200 OK`)
+
 ```json
 {
   "status": "success",
-  "message": "course added successfully",
-  "code": 201,
+  "data": {
+    "courses": [
+      {
+        "_id": "65f1a2b3c4d5e6f7a8b9c0d1",
+        "title": "nodeJs",
+        "price": 400
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "limit": 10,
+      "total": 1,
+      "totalPages": 1
+    }
+  }
+}
+```
+
+### Success (`201 Created`)
+
+```json
+{
+  "status": "success",
   "data": {
     "course": {
       "_id": "65f1a2b3c4d5e6f7a8b9c0d1",
@@ -106,13 +134,36 @@ start/
 }
 ```
 
-**Error Response:**
+### Validation failure (`400 Bad Request`)
+
 ```json
 {
   "status": "fail",
-  "message": "course not found",
-  "code": 404,
-  "data": null
+  "data": {
+    "title": "please write title",
+    "price": "please write price"
+  }
+}
+```
+
+### Missing course (`404 Not Found`)
+
+```json
+{
+  "status": "fail",
+  "data": {
+    "message": "course not found"
+  }
+}
+```
+
+### Server error (`500 Internal Server Error`)
+
+```json
+{
+  "status": "error",
+  "message": "Internal Server Error",
+  "code": 500
 }
 ```
 

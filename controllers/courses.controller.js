@@ -1,80 +1,76 @@
-const mongoose = require("mongoose");
 const { validationResult } = require("express-validator");
-const httpStatusText = require("../utils/httpStatusText");
-const appError = require("../utils/appError");
+const AppError = require("../utils/appError");
 const sendResponse = require("../utils/responseHandler");
 const Course = require("../models/course.modal");
 
 const getAllCourses = async (req, res) => {
-  const courses = await Course.find();
-  sendResponse(res, 200, "courses fetched successfully", { courses });
+  const limit = Math.min(parseInt(req.query.limit) || 10, 20);
+  const page = parseInt(req.query.page) || 1;
+  const skip = (page - 1) * limit;
+
+  const [courses, total] = await Promise.all([
+    Course.find({}, { __v: false }).limit(limit).skip(skip),
+    Course.countDocuments(),
+  ]);
+
+  sendResponse(res, 200, {
+    courses,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+    },
+  });
 };
-
 const getCourse = async (req, res, next) => {
-  const courseId = req.params.id;
-
-  if (!mongoose.isObjectIdOrHexString(courseId)) {
-    return next(appError.create("Invalid course ID", 400, httpStatusText.FAIL));
-  }
-  const course = await Course.findById(courseId);
+  const course = await Course.findById(req.params.id);
 
   if (!course) {
-    const error = appError.create("course not found", 404, httpStatusText.FAIL);
-    return next(error);
+    return next(new AppError("course not found", 404));
   }
 
-  sendResponse(res, 200, "course fetched successfully", { course });
+  sendResponse(res, 200, { course });
 };
 
 const addCourse = async (req, res, next) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
-    const error = appError.create(
-      "validation error",
-      400,
-      httpStatusText.FAIL,
-      errors.array(),
+    const data = Object.fromEntries(
+      Object.entries(errors.mapped()).map(([field, error]) => [
+        field,
+        error.msg,
+      ]),
     );
-    return next(error);
+    return next(new AppError("validation error", 400, data));
   }
 
   const course = new Course(req.body);
   await course.save();
-  sendResponse(res, 201, "course added successfully", { course });
+  sendResponse(res, 201, { course });
 };
 
 const updateCourse = async (req, res, next) => {
-  const courseId = req.params.id;
-
-  if (!mongoose.isObjectIdOrHexString(courseId)) {
-    return next(appError.create("Invalid course ID", 400, httpStatusText.FAIL));
-  }
   const course = await Course.findByIdAndUpdate(
-    courseId,
+    req.params.id,
     { $set: req.body },
     { returnDocument: "after", runValidators: true },
   );
   if (!course) {
-    const error = appError.create("course not found", 404, httpStatusText.FAIL);
-    return next(error);
+    return next(new AppError("course not found", 404));
   }
 
-  sendResponse(res, 200, "course updated successfully", { course });
+  sendResponse(res, 200, { course });
 };
 
 const deleteCourse = async (req, res, next) => {
-  const courseId = req.params.id;
-  if (!mongoose.isObjectIdOrHexString(courseId)) {
-    return next(appError.create("Invalid course ID", 400, httpStatusText.FAIL));
-  }
-  const course = await Course.findByIdAndDelete(courseId);
+  const course = await Course.findByIdAndDelete(req.params.id);
 
   if (!course) {
-    const error = appError.create("course not found", 404, httpStatusText.FAIL);
-    return next(error);
+    return next(new AppError("course not found", 404));
   }
 
-  sendResponse(res, 200, "course deleted successfully", { course });
+  sendResponse(res, 200, { course });
 };
 
 module.exports = {

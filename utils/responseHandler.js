@@ -1,10 +1,8 @@
 const httpStatusText = require("./httpStatusText");
 
-const sendResponse = (res, statusCode, message, data = null) => {
+const sendResponse = (res, statusCode, data = null) => {
   return res.status(statusCode).json({
     status: httpStatusText.SUCCESS,
-    message,
-    code: statusCode,
     data,
   });
 };
