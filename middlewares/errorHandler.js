@@ -17,6 +17,9 @@ const errorHandler = (err, req, res, next) => {
   } else if (err instanceof mongoose.Error.CastError) {
     statusCode = 400;
     data = { [err.path]: err.message };
+  } else if (err instanceof mongoose.Error.StrictModeError) {
+    statusCode = 400;
+    data = { [err.path]: `Field '${err.path}' is not allowed` };
   } else if (err.type === "entity.parse.failed") {
     data = { message: "Invalid JSON" };
   }
@@ -30,7 +33,7 @@ const errorHandler = (err, req, res, next) => {
 
   return res.status(statusCode).json({
     status: httpStatusText.ERROR,
-    message: "Internal Server Error",
+    message: err.message || "Internal Server Error",
     code: statusCode,
   });
 };

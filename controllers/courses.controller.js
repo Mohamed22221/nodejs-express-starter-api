@@ -13,15 +13,20 @@ const getAllCourses = async (req, res) => {
     Course.countDocuments(),
   ]);
 
-  sendResponse(res, 200, {
-    courses,
-    pagination: {
-      page,
-      limit,
-      total,
-      totalPages: Math.ceil(total / limit),
+  sendResponse(
+    res,
+    200,
+    {
+      courses,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
     },
-  });
+    "courses fetched successfully",
+  );
 };
 const getCourse = async (req, res, next) => {
   const course = await Course.findById(req.params.id);
@@ -30,7 +35,7 @@ const getCourse = async (req, res, next) => {
     return next(new AppError("course not found", 404));
   }
 
-  sendResponse(res, 200, { course });
+  sendResponse(res, 200, { course }, "course fetched successfully");
 };
 
 const addCourse = async (req, res, next) => {
@@ -47,7 +52,7 @@ const addCourse = async (req, res, next) => {
 
   const course = new Course(req.body);
   await course.save();
-  sendResponse(res, 201, { course });
+  sendResponse(res, 201, { course }, "course added successfully");
 };
 
 const updateCourse = async (req, res, next) => {
@@ -60,7 +65,7 @@ const updateCourse = async (req, res, next) => {
     return next(new AppError("course not found", 404));
   }
 
-  sendResponse(res, 200, { course });
+  sendResponse(res, 200, { course }, "course updated successfully");
 };
 
 const deleteCourse = async (req, res, next) => {
@@ -70,7 +75,7 @@ const deleteCourse = async (req, res, next) => {
     return next(new AppError("course not found", 404));
   }
 
-  sendResponse(res, 200, { course });
+  sendResponse(res, 200, { course }, "course deleted successfully");
 };
 
 module.exports = {

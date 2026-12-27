@@ -2,6 +2,8 @@ const express = require("express");
 const mongoose = require("mongoose");
 
 const coursesRouter = require("./routes/courses.route");
+const usersRouter = require("./routes/users.route");
+
 const AppError = require("./utils/appError");
 const errorHandler = require("./middlewares/errorHandler");
 const cors = require("cors");
@@ -21,6 +23,7 @@ const port = process.env.PORT || 5000;
 
 app.use(express.json());
 app.use("/api/courses", coursesRouter);
+app.use("/api/users", usersRouter);
 
 // Global 404 handler for unknown routes
 app.use((req, res, next) => {
