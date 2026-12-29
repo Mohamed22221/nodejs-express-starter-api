@@ -45,7 +45,11 @@ const userSchema = new mongoose.Schema(
         "password must be at least 8 characters and include uppercase, lowercase, number, and symbol",
       ],
     },
+    token: {
+      type: String,
+    },
   },
+
   { strict: "throw" },
 );
 

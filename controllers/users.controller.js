@@ -1,6 +1,7 @@
 const AppError = require("../utils/appError");
 const sendResponse = require("../utils/responseHandler");
 const User = require("../models/users.modal");
+const genrateJWT = require("../utils/genrateJWT");
 
 const getAllUsers = async (req, res) => {
   const limit = Math.min(parseInt(req.query.limit) || 10, 20);
@@ -48,6 +49,11 @@ const register = async (req, res, next) => {
   }
 
   const user = new User(req.body);
+  const token = await genrateJWT({
+    id: user._id.toString(),
+    email: user.email,
+  });
+  user.token = token;
   await user.save();
 
   const { __v, password, ...safeUser } = user.toObject();
@@ -70,13 +76,19 @@ const login = async (req, res, next) => {
     return next(new AppError("Invalid email or password", 401));
   }
 
+  const token = await genrateJWT({
+    id: user._id.toString(),
+    email: user.email,
+  });
+  user.token = token;
+  await user.save();
+
   const { __v, password, ...safeUser } = user.toObject();
   sendResponse(res, 201, { user: safeUser }, "user logged in successfully");
 };
 
 module.exports = {
   getAllUsers,
-
   register,
   login,
 };
