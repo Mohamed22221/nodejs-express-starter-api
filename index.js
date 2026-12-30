@@ -7,7 +7,10 @@ const usersRouter = require("./routes/users.route");
 const AppError = require("./utils/appError");
 const errorHandler = require("./middlewares/errorHandler");
 const cors = require("cors");
+const path = require("path");
+
 const app = express();
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 const url = process.env.MONGO_URL;
 // Adds headers: Access-Control-Allow-Origin: *

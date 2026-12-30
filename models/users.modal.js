@@ -54,6 +54,10 @@ const userSchema = new mongoose.Schema(
       enum: [USER_ROLES.ADMIN, USER_ROLES.USER],
       default: USER_ROLES.USER,
     },
+    avatar: {
+      type: String,
+      default: "uploads/profile.jpg",
+    },
   },
 
   { strict: "throw" },

@@ -1,3 +1,4 @@
+const fs = require("fs/promises");
 const AppError = require("../utils/appError");
 const sendResponse = require("../utils/responseHandler");
 const User = require("../models/users.modal");
@@ -28,37 +29,45 @@ const getAllUsers = async (req, res) => {
     "users fetched successfully",
   );
 };
-// const getUser = async (req, res, next) => {
-//   const user = await User.findById(req.params.id);
-
-//   if (!user) {
-//     return next(new AppError("user not found", 404));
-//   }
-
-//   sendResponse(res, 200, { course });
-// };
 
 const register = async (req, res, next) => {
-  const email = req.body.email?.trim().toLowerCase();
-
-  if (email) {
-    const existsUser = await User.findOne({ email });
-    if (existsUser) {
-      return next(new AppError("user already exists", 409));
+  const cleanupFile = async () => {
+    if (req.file) {
+      await fs.unlink(req.file.path).catch(() => {});
     }
+  };
+
+  try {
+    const email = req.body.email?.trim().toLowerCase();
+
+    if (email) {
+      const existsUser = await User.findOne({ email });
+      if (existsUser) {
+        await cleanupFile();
+        return next(new AppError("user already exists", 409));
+      }
+    }
+
+    const userData = { ...req.body };
+    if (req.file) {
+      userData.avatar = `uploads/${req.file.filename}`;
+    }
+
+    const user = new User(userData);
+    const token = await genrateJWT({
+      id: user._id.toString(),
+      email: user.email,
+      role: user.role,
+    });
+    user.token = token;
+    await user.save();
+
+    const { __v, password, ...safeUser } = user.toObject();
+    sendResponse(res, 201, { user: safeUser }, "user registered successfully");
+  } catch (err) {
+    await cleanupFile();
+    return next(err);
   }
-
-  const user = new User(req.body);
-  const token = await genrateJWT({
-    id: user._id.toString(),
-    email: user.email,
-    role: user.role,
-  });
-  user.token = token;
-  await user.save();
-
-  const { __v, password, ...safeUser } = user.toObject();
-  sendResponse(res, 201, { user: safeUser }, "user registered successfully");
 };
 
 const login = async (req, res, next) => {

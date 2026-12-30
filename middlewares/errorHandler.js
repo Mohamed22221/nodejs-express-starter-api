@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const multer = require("multer");
 const httpStatusText = require("../utils/httpStatusText");
 
 const errorHandler = (err, req, res, next) => {
@@ -20,6 +21,9 @@ const errorHandler = (err, req, res, next) => {
   } else if (err instanceof mongoose.Error.StrictModeError) {
     statusCode = 400;
     data = { [err.path]: `Field '${err.path}' is not allowed` };
+  } else if (err instanceof multer.MulterError) {
+    statusCode = 400;
+    data = { message: err.message };
   } else if (err.type === "entity.parse.failed") {
     data = { message: "Invalid JSON" };
   }
