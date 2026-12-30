@@ -52,6 +52,7 @@ const register = async (req, res, next) => {
   const token = await genrateJWT({
     id: user._id.toString(),
     email: user.email,
+    role: user.role,
   });
   user.token = token;
   await user.save();
@@ -79,6 +80,7 @@ const login = async (req, res, next) => {
   const token = await genrateJWT({
     id: user._id.toString(),
     email: user.email,
+    role: user.role,
   });
   user.token = token;
   await user.save();

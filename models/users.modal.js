@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const validator = require("validator");
 const bcrypt = require("bcryptjs");
+const USER_ROLES = require("../utils/userRoles");
 
 const nameValidators = (field) => [
   {
@@ -47,6 +48,11 @@ const userSchema = new mongoose.Schema(
     },
     token: {
       type: String,
+    },
+    role: {
+      type: String,
+      enum: [USER_ROLES.ADMIN, USER_ROLES.USER],
+      default: USER_ROLES.USER,
     },
   },
 
